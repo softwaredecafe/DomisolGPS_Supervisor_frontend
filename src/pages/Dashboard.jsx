@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-maps/api';
 
 const center = { lat: 14.6208, lng: -90.5431 };
@@ -16,6 +16,8 @@ export default function Dashboard() {
   const [map, setMap] = useState(null);
   const [selectedMarker, setSelectedMarker] = useState(null);
   const [rutasPendientes, setRutasPendientes] = useState([]);
+
+  const yaEncuadroMapa = useRef(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -59,7 +61,7 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (map && (vendedores.length > 0 || visitas.length > 0)) {
+    if (map && (vendedores.length > 0 || visitas.length > 0) && !yaEncuadroMapa.current) {
       const bounds = new window.google.maps.LatLngBounds();
       let hayPuntos = false;
 
@@ -79,6 +81,9 @@ export default function Dashboard() {
 
       if (hayPuntos) {
         map.fitBounds(bounds);
+        
+        yaEncuadroMapa.current = true;
+
         const listener = window.google.maps.event.addListener(map, 'idle', function() {
           if (map.getZoom() > 16) map.setZoom(16);
           window.google.maps.event.removeListener(listener);
