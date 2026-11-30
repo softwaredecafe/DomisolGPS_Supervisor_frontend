@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-maps/api';
 
 const containerStyle = {
@@ -20,6 +20,8 @@ export default function MapaGeneral() {
   
   const [map, setMap] = useState(null);
   const [selectedMarker, setSelectedMarker] = useState(null);
+
+  const yaEncuadroMapa = useRef(false); 
 
   const cargarUbicaciones = async () => {
     try {
@@ -51,7 +53,7 @@ export default function MapaGeneral() {
   }, []);
 
   useEffect(() => {
-    if (map && empleados.length > 0) {
+    if (map && empleados.length > 0 && !yaEncuadroMapa.current) { 
       const bounds = new window.google.maps.LatLngBounds();
       let hayPuntos = false;
 
@@ -64,6 +66,8 @@ export default function MapaGeneral() {
 
       if (hayPuntos) {
         map.fitBounds(bounds);
+        yaEncuadroMapa.current = true; 
+
         const listener = window.google.maps.event.addListener(map, 'idle', function() {
           if (map.getZoom() > 15) map.setZoom(15);
           window.google.maps.event.removeListener(listener);
