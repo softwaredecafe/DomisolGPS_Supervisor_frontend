@@ -13,8 +13,9 @@ export default function Rutas() {
     const [selectedRuta, setSelectedRuta] = useState(null);
     const [directionsResult, setDirectionsResult] = useState(null);
     
+    const [mapCenter, setMapCenter] = useState({ lat: 14.6208, lng: -90.5431 });
+    const [mapZoom, setMapZoom] = useState(14);
     const yaEncuadroMapa = useRef(false);
-    const mapRef = useRef(null);
 
     const cargarRutas = async () => {
         try {
@@ -80,29 +81,27 @@ export default function Rutas() {
         }, (result, status) => {
             if (status === window.google.maps.DirectionsStatus.OK) {
                 setDirectionsResult(result);
+                
+                if (!yaEncuadroMapa.current && result.routes[0] && result.routes[0].bounds) {
+                    const bounds = result.routes[0].bounds;
+                    setMapCenter(bounds.getCenter().toJSON());
+                    setMapZoom(15); 
+                    yaEncuadroMapa.current = true;
+                }
             }
         });
 
     }, [selectedRuta?.origen_lat, selectedRuta?.paradas]);
 
-    useEffect(() => {
-        if (mapRef.current && directionsResult && directionsResult.routes && directionsResult.routes[0]) {
-            if (!yaEncuadroMapa.current) {
-                mapRef.current.fitBounds(directionsResult.routes[0].bounds);
-                yaEncuadroMapa.current = true;
-            }
-        }
-    }, [directionsResult]);
-
     const handleCerrarModal = () => {
         setSelectedRuta(null);
         setDirectionsResult(null);
         yaEncuadroMapa.current = false; 
-        mapRef.current = null;
     };
 
     const handleAbrirModal = (ruta) => {
         yaEncuadroMapa.current = false; 
+        setDirectionsResult(null); 
         setSelectedRuta(ruta);
     };
 
@@ -110,17 +109,6 @@ export default function Rutas() {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="10" fill="#1570ef" stroke="white" stroke-width="3"/><circle cx="12" cy="12" r="4" fill="white"/></svg>`;
         return { url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, anchor: new window.google.maps.Point(15, 15) };
     };
-
-    let centerLat = 14.6208; let centerLng = -90.5431;
-    
-    if (selectedRuta?.paradas && selectedRuta.paradas.length > 0) {
-        const up = selectedRuta.paradas[selectedRuta.paradas.length - 1];
-        centerLat = parseFloat(up.latDestino);
-        centerLng = parseFloat(up.lngDestino);
-    } else if (selectedRuta?.origen_lat && parseFloat(selectedRuta.origen_lat) !== 0) {
-        centerLat = parseFloat(selectedRuta.origen_lat);
-        centerLng = parseFloat(selectedRuta.origen_lng);
-    }
 
     const orderWaypoints = (directionsResult) => {
         if (!directionsResult || !directionsResult.routes || !directionsResult.routes[0]) return [];
@@ -249,10 +237,9 @@ export default function Rutas() {
                             {isLoaded ? (
                                 <GoogleMap
                                     mapContainerStyle={{ width: '100%', height: '100%' }}
-                                    center={{ lat: centerLat, lng: centerLng }}
-                                    zoom={14}
-                                    onLoad={(map) => { mapRef.current = map; }}
-                                    onUnmount={() => { mapRef.current = null; }}
+                                    center={mapCenter}
+                                    zoom={mapZoom}
+                                    onUnmount={() => { yaEncuadroMapa.current = false; }}
                                     options={{ streetViewControl: false, mapTypeControl: false }}
                                 >
                                     {directionsResult && (
