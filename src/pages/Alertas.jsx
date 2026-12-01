@@ -1,14 +1,18 @@
 import { useState, useEffect } from 'react';
 
 export default function Alertas() {
+  const hoy = new Date().toISOString().split('T')[0];
+  
   const [alertas, setAlertas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [ultimaSync, setUltimaSync] = useState('Calculando...');
+  const [fechaSeleccionada, setFechaSeleccionada] = useState(hoy);
 
   const cargarAlertas = async () => {
+    setCargando(true);
     try {
       const adminId = localStorage.getItem('admin_id');
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/alertas/todas?admin_id=${adminId}`);
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/alertas/todas?admin_id=${adminId}&fecha=${fechaSeleccionada}`);
       const data = await res.json();
       
       if (data.exito) {
@@ -24,9 +28,9 @@ export default function Alertas() {
 
   useEffect(() => {
     cargarAlertas();
-    const intervalo = setInterval(cargarAlertas, 15000); // Refresca cada 15 seg
+    const intervalo = setInterval(cargarAlertas, 15000);
     return () => clearInterval(intervalo);
-  }, []);
+  }, [fechaSeleccionada]);
 
   const cambiarEstado = async (id, nuevoEstado) => {
     try {
@@ -66,18 +70,20 @@ export default function Alertas() {
           <p style={{ margin: '4px 0 0 0', color: '#667085', fontSize: '14px' }}>Eventos operativos y manipulación</p>
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
+            <label style={{ fontSize: '14px', color: '#344054', fontWeight: '600' }}>Fecha:</label>
+            <input 
+              type="date" 
+              value={fechaSeleccionada} 
+              onChange={(e) => setFechaSeleccionada(e.target.value)}
+              style={{ border: 'none', outline: 'none', fontSize: '14px', color: '#101828', cursor: 'pointer', background: 'transparent' }}
+            />
+          </div>
+
           <span style={{ fontSize: '13px', color: '#667085', background: '#fff', padding: '8px 16px', borderRadius: '24px', border: '1px solid #eaecf0' }}>
-            50 equipos
+            Última actualización: <b>{ultimaSync}</b>
           </span>
-          <span style={{ fontSize: '13px', color: '#667085', background: '#fff', padding: '8px 16px', borderRadius: '24px', border: '1px solid #eaecf0' }}>
-            Última actualización: <b>hace un momento ({ultimaSync})</b>
-          </span>
-          <span style={{ fontSize: '14px', color: '#101828', background: '#fff', padding: '8px 16px', borderRadius: '24px', border: '1px solid #eaecf0', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            Rutas nuevas <span style={{ background: '#d92d20', color: '#fff', padding: '2px 6px', borderRadius: '12px', fontSize: '11px' }}>0</span>
-          </span>
-          <button style={{ background: '#fdb022', color: '#101828', border: 'none', padding: '8px 20px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}>
-            Ver alertas
-          </button>
         </div>
       </div>
 
@@ -103,7 +109,7 @@ export default function Alertas() {
               {cargando ? (
                 <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>Cargando historial de alertas...</td></tr>
               ) : alertas.length === 0 ? (
-                <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>No hay alertas registradas para tu personal.</td></tr>
+                <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>No hay alertas registradas para esta fecha.</td></tr>
               ) : (
                 alertas.map((alerta) => {
                   const estilo = getEstiloNivel(alerta.nivel);

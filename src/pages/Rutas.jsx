@@ -7,6 +7,9 @@ export default function Rutas() {
         googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY
     });
 
+    const hoy = new Date().toISOString().split('T')[0];
+    const [fechaSeleccionada, setFechaSeleccionada] = useState(hoy);
+    
     const [rutas, setRutas] = useState([]);
     const [cargando, setCargando] = useState(true);
     
@@ -20,7 +23,7 @@ export default function Rutas() {
     const cargarRutas = async () => {
         try {
             const adminId = localStorage.getItem('admin_id');
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/todas?admin_id=${adminId}`);
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/todas?admin_id=${adminId}&fecha=${fechaSeleccionada}`);
             const data = await response.json();
             
             if (data.exito) {
@@ -38,7 +41,7 @@ export default function Rutas() {
         cargarRutas();
         const intervalo = setInterval(cargarRutas, 10000); 
         return () => clearInterval(intervalo);
-    }, []);
+    }, [fechaSeleccionada]);
 
     useEffect(() => {
         if (selectedRuta && rutas.length > 0) {
@@ -85,7 +88,7 @@ export default function Rutas() {
                 if (!yaEncuadroMapa.current && result.routes[0] && result.routes[0].bounds) {
                     const bounds = result.routes[0].bounds;
                     setMapCenter(bounds.getCenter().toJSON());
-                    setMapZoom(15); 
+                    setMapZoom(15);
                     yaEncuadroMapa.current = true;
                 }
             }
@@ -101,7 +104,7 @@ export default function Rutas() {
 
     const handleAbrirModal = (ruta) => {
         yaEncuadroMapa.current = false; 
-        setDirectionsResult(null); 
+        setDirectionsResult(null);
         setSelectedRuta(ruta);
     };
 
@@ -154,9 +157,22 @@ export default function Rutas() {
                     <h2 style={{ margin: 0, fontSize: '24px', color: '#101828' }}>Rutas declaradas por vendedores</h2>
                     <p style={{ margin: '4px 0 0 0', color: '#667085', fontSize: '14px' }}>Planificación del día enviada desde la aplicación móvil</p>
                 </div>
-                <span style={{ background: '#e6f5ed', color: '#0d945b', padding: '6px 14px', borderRadius: '16px', fontSize: '12px', fontWeight: '700' }}>
-                    EN VIVO
-                </span>
+                
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
+                        <label style={{ fontSize: '14px', color: '#344054', fontWeight: '600' }}>Fecha:</label>
+                        <input 
+                            type="date" 
+                            value={fechaSeleccionada} 
+                            onChange={(e) => setFechaSeleccionada(e.target.value)}
+                            style={{ border: 'none', outline: 'none', fontSize: '14px', color: '#101828', cursor: 'pointer', background: 'transparent' }}
+                        />
+                    </div>
+
+                    <span style={{ background: '#e6f5ed', color: '#0d945b', padding: '6px 14px', borderRadius: '16px', fontSize: '12px', fontWeight: '700' }}>
+                        EN VIVO
+                    </span>
+                </div>
             </div>
 
             <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #eaecf0', boxShadow: '0 1px 3px rgba(16, 24, 40, 0.02)', overflowX: 'auto' }}>
@@ -224,12 +240,12 @@ export default function Rutas() {
 
                         {(!selectedRuta.origen_lat || parseFloat(selectedRuta.origen_lat) === 0) && (
                             <div style={{ padding: '10px 24px', background: '#fee4e2', color: '#d92d20', fontSize: '13px', fontWeight: '600' }}>
-                                ⚠ Esperando que la app móvil envíe la ubicación GPS actual del vendedor para trazar la línea...
+                                Esperando que la app móvil envíe la ubicación GPS actual del vendedor para trazar la línea...
                             </div>
                         )}
                         {(!selectedRuta.paradas || selectedRuta.paradas.length === 0) && (
                             <div style={{ padding: '10px 24px', background: '#fff5df', color: '#b54708', fontSize: '13px', fontWeight: '600' }}>
-                                ⚠ El destino se guardó sin coordenadas.
+                                El destino se guardó sin coordenadas.
                             </div>
                         )}
 
