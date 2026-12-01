@@ -14,6 +14,7 @@ export default function Rutas() {
     const [directionsResult, setDirectionsResult] = useState(null);
     
     const yaEncuadroMapa = useRef(false);
+    const mapRef = useRef(null);
 
     const cargarRutas = async () => {
         try {
@@ -84,10 +85,20 @@ export default function Rutas() {
 
     }, [selectedRuta?.origen_lat, selectedRuta?.paradas]);
 
+    useEffect(() => {
+        if (mapRef.current && directionsResult && directionsResult.routes && directionsResult.routes[0]) {
+            if (!yaEncuadroMapa.current) {
+                mapRef.current.fitBounds(directionsResult.routes[0].bounds);
+                yaEncuadroMapa.current = true;
+            }
+        }
+    }, [directionsResult]);
+
     const handleCerrarModal = () => {
         setSelectedRuta(null);
         setDirectionsResult(null);
         yaEncuadroMapa.current = false; 
+        mapRef.current = null;
     };
 
     const handleAbrirModal = (ruta) => {
@@ -240,12 +251,8 @@ export default function Rutas() {
                                     mapContainerStyle={{ width: '100%', height: '100%' }}
                                     center={{ lat: centerLat, lng: centerLng }}
                                     zoom={14}
-                                    onLoad={(map) => {
-                                        if (directionsResult && directionsResult.routes && !yaEncuadroMapa.current) {
-                                            map.fitBounds(directionsResult.routes[0].bounds);
-                                            yaEncuadroMapa.current = true;
-                                        }
-                                    }}
+                                    onLoad={(map) => { mapRef.current = map; }}
+                                    onUnmount={() => { mapRef.current = null; }}
                                     options={{ streetViewControl: false, mapTypeControl: false }}
                                 >
                                     {directionsResult && (
