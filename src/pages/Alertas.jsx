@@ -7,6 +7,7 @@ export default function Alertas() {
   const [cargando, setCargando] = useState(true);
   const [ultimaSync, setUltimaSync] = useState('Calculando...');
   const [fechaSeleccionada, setFechaSeleccionada] = useState(hoy);
+  const [busqueda, setBusqueda] = useState(''); 
 
   const cargarAlertas = async () => {
     setCargando(true);
@@ -61,6 +62,10 @@ export default function Alertas() {
     }
   };
 
+  const alertasFiltradas = alertas.filter(alerta => 
+    (alerta.vendedor || '').toLowerCase().includes(busqueda.toLowerCase())
+  );
+
   return (
     <div style={{ padding: '20px', fontFamily: 'system-ui, sans-serif', background: '#fcfcfd', minHeight: '100vh' }}>
       
@@ -71,6 +76,19 @@ export default function Alertas() {
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           
+          {/* BUSCADOR POR NOMBRE */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
+            <span style={{ color: '#667085', fontSize: '14px' }}>🔍</span>
+            <input 
+              type="text" 
+              placeholder="Buscar vendedor..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              style={{ border: 'none', outline: 'none', fontSize: '14px', color: '#101828', background: 'transparent', width: '150px' }}
+            />
+          </div>
+
+          {/* SELECTOR DE FECHA */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
             <label style={{ fontSize: '14px', color: '#344054', fontWeight: '600' }}>Fecha:</label>
             <input 
@@ -82,7 +100,7 @@ export default function Alertas() {
           </div>
 
           <span style={{ fontSize: '13px', color: '#667085', background: '#fff', padding: '8px 16px', borderRadius: '24px', border: '1px solid #eaecf0' }}>
-            Última actualización: <b>{ultimaSync}</b>
+            Última sync: <b>{ultimaSync}</b>
           </span>
         </div>
       </div>
@@ -108,10 +126,10 @@ export default function Alertas() {
             <tbody>
               {cargando ? (
                 <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>Cargando historial de alertas...</td></tr>
-              ) : alertas.length === 0 ? (
-                <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>No hay alertas registradas para esta fecha.</td></tr>
+              ) : alertasFiltradas.length === 0 ? (
+                <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>No hay alertas registradas para esta búsqueda.</td></tr>
               ) : (
-                alertas.map((alerta) => {
+                alertasFiltradas.map((alerta) => {
                   const estilo = getEstiloNivel(alerta.nivel);
                   return (
                     <tr key={alerta.id} style={{ borderBottom: '1px solid #eaecf0', transition: 'background 0.2s' }}>

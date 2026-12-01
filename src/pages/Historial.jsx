@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 
 export default function Historial() {
-  // Obtener fecha de hoy en formato YYYY-MM-DD
   const hoy = new Date().toISOString().split('T')[0];
   
   const [fechaSeleccionada, setFechaSeleccionada] = useState(hoy);
   const [historial, setHistorial] = useState([]);
   const [cargando, setCargando] = useState(true);
-
+  const [busqueda, setBusqueda] = useState(''); 
   const cargarHistorial = async (fecha) => {
     setCargando(true);
     try {
@@ -32,36 +31,51 @@ export default function Historial() {
     cargarHistorial(fechaSeleccionada);
   }, [fechaSeleccionada]);
 
+  const historialFiltrado = historial.filter(visita => 
+    (visita.vendedor || '').toLowerCase().includes(busqueda.toLowerCase()) ||
+    (visita.punto_visitado || '').toLowerCase().includes(busqueda.toLowerCase())
+  );
+
   return (
     <div style={{ padding: '20px', fontFamily: 'system-ui, sans-serif', background: '#fcfcfd', minHeight: '100vh' }}>
       
-      {/* HEADER CON BUSCADOR DE FECHA */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '24px', color: '#101828' }}>Historial de Visitas</h2>
           <p style={{ margin: '4px 0 0 0', color: '#667085', fontSize: '14px' }}>Resumen de puntos visitados y resultados por día</p>
         </div>
         
-        {/* SELECTOR DE FECHA */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
-          <label style={{ fontSize: '14px', color: '#344054', fontWeight: '600' }}>Buscar por fecha:</label>
-          <input 
-            type="date" 
-            value={fechaSeleccionada} 
-            onChange={(e) => setFechaSeleccionada(e.target.value)}
-            style={{ border: 'none', outline: 'none', fontSize: '14px', color: '#101828', cursor: 'pointer', background: 'transparent' }}
-          />
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
+            <span style={{ color: '#667085', fontSize: '14px' }}>🔍</span>
+            <input 
+              type="text" 
+              placeholder="Buscar vendedor o cliente..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              style={{ border: 'none', outline: 'none', fontSize: '14px', color: '#101828', background: 'transparent', width: '200px' }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
+            <label style={{ fontSize: '14px', color: '#344054', fontWeight: '600' }}>Fecha:</label>
+            <input 
+              type="date" 
+              value={fechaSeleccionada} 
+              onChange={(e) => setFechaSeleccionada(e.target.value)}
+              style={{ border: 'none', outline: 'none', fontSize: '14px', color: '#101828', cursor: 'pointer', background: 'transparent' }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* TABLA DE HISTORIAL */}
       <div style={{ background: '#fff', borderRadius: '16px', border: '1px solid #eaecf0', padding: '24px', boxShadow: '0 1px 3px rgba(16, 24, 40, 0.02)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
           <h3 style={{ margin: 0, fontSize: '16px', color: '#101828' }}>
             Visitas del {new Date(fechaSeleccionada + 'T00:00:00').toLocaleDateString('es-GT', { day: '2-digit', month: 'long', year: 'numeric' })}
           </h3>
           <span style={{ background: '#e6f5ed', color: '#0d945b', padding: '6px 14px', borderRadius: '16px', fontSize: '12px', fontWeight: '700' }}>
-            {historial.length} VISITAS
+            {historialFiltrado.length} VISITAS
           </span>
         </div>
 
@@ -79,10 +93,10 @@ export default function Historial() {
             <tbody>
               {cargando ? (
                 <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>Buscando visitas en esta fecha...</td></tr>
-              ) : historial.length === 0 ? (
-                <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>No se registraron visitas en esta fecha.</td></tr>
+              ) : historialFiltrado.length === 0 ? (
+                <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#667085' }}>No se encontraron visitas que coincidan con la búsqueda.</td></tr>
               ) : (
-                historial.map((visita) => (
+                historialFiltrado.map((visita) => (
                   <tr key={visita.id} style={{ borderBottom: '1px solid #eaecf0' }}>
                     <td style={{ padding: '16px', fontSize: '13px', color: '#344054' }}>
                       <b>{visita.hora}</b>
