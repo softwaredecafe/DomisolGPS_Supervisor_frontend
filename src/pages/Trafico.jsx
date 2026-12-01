@@ -138,7 +138,9 @@ export default function Trafico() {
         const data = await response.json();
 
         if (data.exito) {
-          const rutasActivas = data.datos.filter(r => r.estado === 'aprobada' || r.estado === 'pendiente' || r.estado === 'en_ruta');
+          const rutasActivas = data.datos.filter(r => 
+            (r.estado === 'aprobada' || r.estado === 'pendiente' || r.estado === 'en_ruta') && r.estado !== 'completada'
+          );
           const rutasEvaluadas = await calcularTraficoReal(rutasActivas);
           setRutasTrafico(rutasEvaluadas);
         }
