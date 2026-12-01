@@ -15,7 +15,7 @@ export default function Sidebar({ userRole, onLogout }) {
       
       <div className="nav" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <NavLink to="/" className={({isActive}) => isActive ? "active" : ""}> Dashboard</NavLink>
-        <NavLink to="/mapa" className={({isActive}) => isActive ? "active" : ""}>⌖ Mapa general</NavLink>
+        <NavLink to="/mapa" className={({isActive}) => isActive ? "active" : ""}> Mapa general</NavLink>
         
         <NavLink to="/perfiles" className={({isActive}) => isActive ? "active" : ""}> Personal</NavLink>
         
@@ -29,22 +29,24 @@ export default function Sidebar({ userRole, onLogout }) {
         <button 
           onClick={onLogout} 
           style={{ 
-            background: 'transparent',
             border: 'none',
-            color: '#98a2b3', 
+            background: 'transparent',
+            color: '#dce6f2', 
+            textAlign: 'left',
+            padding: '13px 14px',
+            borderRadius: '14px',
             cursor: 'pointer',
             fontSize: '14px',
-            fontFamily: 'inherit',
             display: 'flex',
             alignItems: 'center',
-            gap: '6px',
-            padding: '8px 12px',
-            transition: 'color 0.2s ease'
+            gap: '11px',
+            whiteSpace: 'nowrap',
+            transition: 'all 0.2s'
           }}
-          onMouseOver={(e) => e.currentTarget.style.color = '#f04438'} 
-          onMouseOut={(e) => e.currentTarget.style.color = '#98a2b3'}
+          onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,.12)'; e.currentTarget.style.color = 'white'; }} 
+          onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#dce6f2'; }}
         >
-          ⎋ Cerrar Sesión
+           Cerrar Sesión
         </button>
       </div>
 
