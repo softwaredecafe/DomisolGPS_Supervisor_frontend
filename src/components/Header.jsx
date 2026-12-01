@@ -14,17 +14,17 @@ export default function Sidebar({ userRole, onLogout }) {
       </div>
       
       <div className="nav" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <NavLink to="/" className={({isActive}) => isActive ? "active" : ""}>▣ Dashboard</NavLink>
+        <NavLink to="/" className={({isActive}) => isActive ? "active" : ""}> Dashboard</NavLink>
         <NavLink to="/mapa" className={({isActive}) => isActive ? "active" : ""}>⌖ Mapa general</NavLink>
         
-        <NavLink to="/perfiles" className={({isActive}) => isActive ? "active" : ""}>▤ Personal</NavLink>
+        <NavLink to="/perfiles" className={({isActive}) => isActive ? "active" : ""}> Personal</NavLink>
         
         <NavLink to="/rutas" className={({isActive}) => isActive ? "active" : ""}>⇄ Rutas del día</NavLink>
-        <NavLink to="/trafico" className={({isActive}) => isActive ? "active" : ""}>▥ Tráfico / ETA</NavLink>
-        <NavLink to="/alertas" className={({isActive}) => isActive ? "active" : ""}>⚠ Alertas</NavLink>
+        <NavLink to="/trafico" className={({isActive}) => isActive ? "active" : ""}> Tráfico / ETA</NavLink>
+        <NavLink to="/alertas" className={({isActive}) => isActive ? "active" : ""}> Alertas</NavLink>
         
-        <NavLink to="/reportes" className={({isActive}) => isActive ? "active" : ""}>◷ Reportes</NavLink>
-        <NavLink to="/historial" className={({isActive}) => isActive ? "active" : ""}>🕒 Historial</NavLink>
+        <NavLink to="/reportes" className={({isActive}) => isActive ? "active" : ""}> Reportes</NavLink>
+        <NavLink to="/historial" className={({isActive}) => isActive ? "active" : ""}> Historial</NavLink>
         
         <button 
           onClick={onLogout} 
