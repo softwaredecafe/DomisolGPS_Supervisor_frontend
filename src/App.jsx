@@ -10,6 +10,7 @@ import LoginAdmin from './pages/LoginAdmin';
 import Trafico from './pages/Trafico';
 import Alertas from './pages/Alertas'; 
 import Reportes from './pages/Reportes';
+import Historial from './pages/Historial';
 
 const Placeholder = ({ title, sub }) => (
   <section className="section active">
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="/trafico" element={<Trafico />}/>
             <Route path="/alertas" element={<Alertas />} />
             <Route path="/reportes" element={<Reportes />} />
+            <Route path="/historial" element={<Historial />} />
           </Routes>
         </main>
       </div>
