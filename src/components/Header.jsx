@@ -22,7 +22,9 @@ export default function Sidebar({ userRole, onLogout }) {
         <NavLink to="/rutas" className={({isActive}) => isActive ? "active" : ""}>⇄ Rutas del día</NavLink>
         <NavLink to="/trafico" className={({isActive}) => isActive ? "active" : ""}>▥ Tráfico / ETA</NavLink>
         <NavLink to="/alertas" className={({isActive}) => isActive ? "active" : ""}>⚠ Alertas</NavLink>
+        
         <NavLink to="/reportes" className={({isActive}) => isActive ? "active" : ""}>◷ Reportes</NavLink>
+        <NavLink to="/historial" className={({isActive}) => isActive ? "active" : ""}>🕒 Historial</NavLink>
         
         <button 
           onClick={onLogout} 
