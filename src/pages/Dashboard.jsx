@@ -19,19 +19,29 @@ export default function Dashboard() {
 
   const yaEncuadroMapa = useRef(false);
 
+  const yaEncuadroMapa = useRef(false);
+  const cargandoRef = useRef(false);
+
   useEffect(() => {
     const fetchData = async () => {
+      if (cargandoRef.current) return;
+      cargandoRef.current = true;
+
       try {
         const adminId = localStorage.getItem('admin_id');
-        
-        const resMonitoreo = await fetch(`${import.meta.env.VITE_API_URL}/api/supervision/monitoreo?admin_id=${adminId}`);
-        const dataMonitoreo = await resMonitoreo.json();
-        
-        const resVisitas = await fetch(`${import.meta.env.VITE_API_URL}/api/supervision/visitas?admin_id=${adminId}`);
-        const dataVisitas = await resVisitas.json();
+        const baseUrl = import.meta.env.VITE_API_URL;
 
-        const resRutas = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/todas?admin_id=${adminId}`);
-        const dataRutas = await resRutas.json();
+        const [resMonitoreo, resVisitas, resRutas] = await Promise.all([
+          fetch(`${baseUrl}/api/supervision/monitoreo?admin_id=${adminId}`),
+          fetch(`${baseUrl}/api/supervision/visitas?admin_id=${adminId}`),
+          fetch(`${baseUrl}/api/rutas/todas?admin_id=${adminId}`)
+        ]);
+
+        const [dataMonitoreo, dataVisitas, dataRutas] = await Promise.all([
+          resMonitoreo.json(),
+          resVisitas.json(),
+          resRutas.json()
+        ]);
         
         if (dataMonitoreo.exito) setVendedores(dataMonitoreo.datos);
         if (dataVisitas.exito) setVisitas(dataVisitas.datos);
@@ -44,6 +54,8 @@ export default function Dashboard() {
         setUltimaSync(new Date().toLocaleTimeString());
       } catch (error) {
         console.error("Error al obtener datos en vivo:", error);
+      } finally {
+        cargandoRef.current = false;
       }
     };
 
