@@ -30,7 +30,7 @@ export default function Personal() {
   const cargarPersonal = async () => {
     try {
       const adminId = localStorage.getItem('admin_id');
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/personal/detallado?admin_id=${adminId}`);
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/personal/directorio?admin_id=${adminId}`);
       const data = await response.json();
       
       if (data.exito) {
@@ -54,6 +54,8 @@ export default function Personal() {
           }
           return null;
         });
+      } else {
+        setUltimaSync(data.mensaje || 'Error al cargar personal');
       }
     } catch (error) {
       setUltimaSync('Error de conexión');
