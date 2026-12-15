@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useJsApiLoader } from '@react-google-maps/api';
 
 export default function Trafico() {
@@ -9,6 +9,9 @@ export default function Trafico() {
 
   const [rutasTrafico, setRutasTrafico] = useState([]);
   const [cargando, setCargando] = useState(true);
+
+  const primeraCarga = useRef(true);
+  const cargandoRef = useRef(false);
 
   const calcularTraficoReal = useCallback(async (rutasDb) => {
     if (!window.google) return rutasDb;
@@ -128,13 +131,18 @@ export default function Trafico() {
 
   useEffect(() => {
     const cargarTraficoETA = async () => {
-      if (!isLoaded) return;
+      if (!isLoaded || cargandoRef.current) return;
+      cargandoRef.current = true;
       
       try {
-        setCargando(true);
+        if (primeraCarga.current) {
+          setCargando(true);
+        }
+
         const adminId = localStorage.getItem('admin_id');
+        const hoyGT = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guatemala' });
         
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/todas?admin_id=${adminId}`);
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/todas?admin_id=${adminId}&fecha=${hoyGT}`);
         const data = await response.json();
 
         if (data.exito) {
@@ -147,6 +155,8 @@ export default function Trafico() {
       } catch (error) {
         console.error("Error al cargar tráfico:", error);
       } finally {
+        primeraCarga.current = false;
+        cargandoRef.current = false;
         setCargando(false);
       }
     };
@@ -157,7 +167,7 @@ export default function Trafico() {
   }, [isLoaded, calcularTraficoReal]);
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'system-ui, sans-serif', background: '#fcfcfd', minHeight: '100vh' }}>
+    <div style={{ padding: '20px', fontFamily: 'system-ui, sans-serif', background: '#fcfcfd', minHeight: 'calc(100vh - 130px)' }}>
       
       <div style={{ marginBottom: '24px' }}>
         <h2 style={{ margin: 0, fontSize: '24px', color: '#101828' }}>Tráfico / ETA</h2>
