@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export default function Alertas() {
-  const hoy = new Date().toISOString().split('T')[0];
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guatemala' });
   
   const [alertas, setAlertas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -9,8 +9,17 @@ export default function Alertas() {
   const [fechaSeleccionada, setFechaSeleccionada] = useState(hoy);
   const [busqueda, setBusqueda] = useState(''); 
 
-  const cargarAlertas = async () => {
-    setCargando(true);
+  const primeraCarga = useRef(true);
+  const cargandoRef = useRef(false);
+
+  const cargarAlertas = async (mostrarLoader = false) => {
+    if (cargandoRef.current) return;
+    cargandoRef.current = true;
+
+    if (mostrarLoader || primeraCarga.current) {
+      setCargando(true);
+    }
+
     try {
       const adminId = localStorage.getItem('admin_id');
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/alertas/todas?admin_id=${adminId}&fecha=${fechaSeleccionada}`);
@@ -23,13 +32,15 @@ export default function Alertas() {
     } catch (error) {
       console.error("Error al obtener alertas:", error);
     } finally {
+      primeraCarga.current = false;
+      cargandoRef.current = false;
       setCargando(false);
     }
   };
 
   useEffect(() => {
-    cargarAlertas();
-    const intervalo = setInterval(cargarAlertas, 15000);
+    cargarAlertas(true);
+    const intervalo = setInterval(() => cargarAlertas(false), 15000);
     return () => clearInterval(intervalo);
   }, [fechaSeleccionada]);
 
@@ -67,7 +78,7 @@ export default function Alertas() {
   );
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'system-ui, sans-serif', background: '#fcfcfd', minHeight: '100vh' }}>
+    <div style={{ padding: '20px', fontFamily: 'system-ui, sans-serif', background: '#fcfcfd', minHeight: 'calc(100vh - 130px)' }}>
       
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
@@ -76,7 +87,7 @@ export default function Alertas() {
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           
-          {/* BUSCADOR POR NOMBRE */}
+          
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
             <span style={{ color: '#667085', fontSize: '14px' }}>🔍</span>
             <input 
@@ -88,7 +99,7 @@ export default function Alertas() {
             />
           </div>
 
-          {/* SELECTOR DE FECHA */}
+          
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
             <label style={{ fontSize: '14px', color: '#344054', fontWeight: '600' }}>Fecha:</label>
             <input 
