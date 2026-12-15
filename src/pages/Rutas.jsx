@@ -7,7 +7,7 @@ export default function Rutas() {
         googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY
     });
 
-    const hoy = new Date().toISOString().split('T')[0];
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guatemala' });
     const [fechaSeleccionada, setFechaSeleccionada] = useState(hoy);
     
     const [rutas, setRutas] = useState([]);
@@ -16,13 +16,21 @@ export default function Rutas() {
     const [selectedRuta, setSelectedRuta] = useState(null);
     const [directionsResult, setDirectionsResult] = useState(null);
     
-    const [mapCenter, setMapCenter] = useState({ lat: 14.6208, lng: -90.5431 });
-    const [mapZoom, setMapZoom] = useState(14);
+    const mapRef = useRef(null);
     const yaEncuadroMapa = useRef(false);
+    const [mantenerVistaUsuario, setMantenerVistaUsuario] = useState(false);
+
+    const adminId = localStorage.getItem('admin_id') || '';
+    const rolGuardado = (
+        localStorage.getItem('admin_rol') ||
+        localStorage.getItem('rol') ||
+        localStorage.getItem('usuario_rol') ||
+        ''
+    ).toLowerCase().trim();
+    const esSuper = adminId === '999' || rolGuardado === 'super' || rolGuardado.includes('superadmin');
 
     const cargarRutas = async () => {
         try {
-            const adminId = localStorage.getItem('admin_id');
             const response = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/todas?admin_id=${adminId}&fecha=${fechaSeleccionada}`);
             const data = await response.json();
             
@@ -45,8 +53,13 @@ export default function Rutas() {
 
     useEffect(() => {
         if (selectedRuta && rutas.length > 0) {
-            const rutaActualizada = rutas.find(r => r.id === selectedRuta.id);
-            if (rutaActualizada && (rutaActualizada.origen_lat !== selectedRuta.origen_lat || rutaActualizada.origen_lng !== selectedRuta.origen_lng)) {
+            const rutaActualizada = rutas.find(r => r.vendedor_id === selectedRuta.vendedor_id);
+            if (
+                rutaActualizada &&
+                (rutaActualizada.origen_lat !== selectedRuta.origen_lat ||
+                 rutaActualizada.origen_lng !== selectedRuta.origen_lng ||
+                 (rutaActualizada.paradas?.length || 0) !== (selectedRuta.paradas?.length || 0))
+            ) {
                 setSelectedRuta(rutaActualizada);
             }
         }
@@ -85,27 +98,63 @@ export default function Rutas() {
             if (status === window.google.maps.DirectionsStatus.OK) {
                 setDirectionsResult(result);
                 
-                if (!yaEncuadroMapa.current && result.routes[0] && result.routes[0].bounds) {
-                    const bounds = result.routes[0].bounds;
-                    setMapCenter(bounds.getCenter().toJSON());
-                    setMapZoom(15);
+                if (!yaEncuadroMapa.current && mapRef.current && result.routes[0]?.bounds) {
+                    mapRef.current.fitBounds(result.routes[0].bounds);
                     yaEncuadroMapa.current = true;
+                    setMantenerVistaUsuario(true);
                 }
             }
         });
 
-    }, [selectedRuta?.origen_lat, selectedRuta?.paradas]);
+    }, [selectedRuta?.origen_lat, selectedRuta?.origen_lng, selectedRuta?.paradas]);
 
     const handleCerrarModal = () => {
         setSelectedRuta(null);
         setDirectionsResult(null);
-        yaEncuadroMapa.current = false; 
+        yaEncuadroMapa.current = false;
+        setMantenerVistaUsuario(false);
+        mapRef.current = null;
     };
 
     const handleAbrirModal = (ruta) => {
-        yaEncuadroMapa.current = false; 
+        yaEncuadroMapa.current = false;
+        setMantenerVistaUsuario(false);
         setDirectionsResult(null);
         setSelectedRuta(ruta);
+    };
+
+    const handleEliminarRutaSuper = async (ruta) => {
+        if (!esSuper) return;
+
+        const confirmar = window.confirm(
+            `¿Estás seguro de eliminar permanentemente la ruta de ${ruta.vendedor} (${ruta.paradas?.length || 1} parada(s))?`
+        );
+        if (!confirmar) return;
+
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/eliminar-super`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    admin_id: adminId,
+                    vendedor_id: ruta.vendedor_id,
+                    fecha_programada: ruta.fecha_programada || fechaSeleccionada
+                })
+            });
+
+            const data = await response.json();
+            if (data.exito) {
+                if (selectedRuta && selectedRuta.vendedor_id === ruta.vendedor_id) {
+                    handleCerrarModal();
+                }
+                cargarRutas();
+            } else {
+                alert(data.mensaje || 'No se pudo eliminar la ruta.');
+            }
+        } catch (error) {
+            console.error("Error eliminando ruta como super:", error);
+            alert('Error de conexión al intentar eliminar la ruta.');
+        }
     };
 
     const getVendorIcon = () => {
@@ -210,12 +259,23 @@ export default function Rutas() {
                                         </span>
                                     </td>
                                     <td style={{ padding: '16px 20px' }}>
-                                        <button 
-                                            onClick={() => handleAbrirModal(ruta)}
-                                            style={{ background: '#1570ef', color: '#fff', border: 'none', padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
-                                        >
-                                            Ver ruta
-                                        </button>
+                                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                            <button 
+                                                onClick={() => handleAbrirModal(ruta)}
+                                                style={{ background: '#1570ef', color: '#fff', border: 'none', padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+                                            >
+                                                Ver ruta
+                                            </button>
+
+                                            {esSuper && (
+                                                <button 
+                                                    onClick={() => handleEliminarRutaSuper(ruta)}
+                                                    style={{ background: '#d92d20', color: '#fff', border: 'none', padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+                                                >
+                                                    Eliminar ruta
+                                                </button>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             ))
@@ -253,13 +313,30 @@ export default function Rutas() {
                             {isLoaded ? (
                                 <GoogleMap
                                     mapContainerStyle={{ width: '100%', height: '100%' }}
-                                    center={mapCenter}
-                                    zoom={mapZoom}
-                                    onUnmount={() => { yaEncuadroMapa.current = false; }}
+                                    defaultCenter={{ lat: 14.6208, lng: -90.5431 }}
+                                    defaultZoom={14}
+                                    onLoad={(map) => {
+                                        mapRef.current = map;
+                                        if (directionsResult?.routes?.[0]?.bounds && !yaEncuadroMapa.current) {
+                                            map.fitBounds(directionsResult.routes[0].bounds);
+                                            yaEncuadroMapa.current = true;
+                                            setMantenerVistaUsuario(true);
+                                        }
+                                    }}
+                                    onDragStart={() => { yaEncuadroMapa.current = true; setMantenerVistaUsuario(true); }}
+                                    onZoomChanged={() => { yaEncuadroMapa.current = true; setMantenerVistaUsuario(true); }}
+                                    onUnmount={() => { yaEncuadroMapa.current = false; mapRef.current = null; }}
                                     options={{ streetViewControl: false, mapTypeControl: false }}
                                 >
                                     {directionsResult && (
-                                        <DirectionsRenderer directions={directionsResult} options={{ suppressMarkers: true, polylineOptions: { strokeColor: '#1570ef', strokeWeight: 5 } }} />
+                                        <DirectionsRenderer
+                                            directions={directionsResult}
+                                            options={{
+                                                suppressMarkers: true,
+                                                preserveViewport: mantenerVistaUsuario,
+                                                polylineOptions: { strokeColor: '#1570ef', strokeWeight: 5 }
+                                            }}
+                                        />
                                     )}
                                     
                                     {paradasOrdenadas.map((parada) => (
@@ -269,6 +346,7 @@ export default function Rutas() {
                                                 lat: parseFloat(parada.latDestino), 
                                                 lng: parseFloat(parada.lngDestino) 
                                             }}
+                                            title={`${parada.displayNumber}. ${parada.nombre}`}
                                             label={{
                                                 text: parada.displayNumber.toString(),
                                                 color: 'white',
