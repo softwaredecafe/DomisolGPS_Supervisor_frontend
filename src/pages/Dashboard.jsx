@@ -19,7 +19,6 @@ export default function Dashboard() {
 
   const yaEncuadroMapa = useRef(false);
 
-  const yaEncuadroMapa = useRef(false);
   const cargandoRef = useRef(false);
 
   useEffect(() => {
