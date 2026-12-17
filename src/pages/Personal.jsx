@@ -459,6 +459,7 @@ export default function Personal() {
                   <option value="Gerente">Gerente</option>
                   <option value="Mayoreo">Mayoreo (Admin Web)</option>
                   <option value="Supervisor">Supervisor</option>
+                  <option value="Supervisión Honduras/Nicaragua">Supervisión Honduras/Nicaragua</option>
                 </select>
               </div>
 

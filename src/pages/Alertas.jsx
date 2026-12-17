@@ -12,6 +12,10 @@ export default function Alertas() {
   const primeraCarga = useRef(true);
   const cargandoRef = useRef(false);
 
+  const adminId = localStorage.getItem('admin_id');
+  const rolAdmin = (localStorage.getItem('admin_rol') || '').toLowerCase();
+  const esSoloLecturaHN = rolAdmin.includes('honduras') || rolAdmin.includes('nicaragua');
+
   const cargarAlertas = async (mostrarLoader = false) => {
     if (cargandoRef.current) return;
     cargandoRef.current = true;
@@ -21,7 +25,6 @@ export default function Alertas() {
     }
 
     try {
-      const adminId = localStorage.getItem('admin_id');
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/alertas/todas?admin_id=${adminId}&fecha=${fechaSeleccionada}`);
       const data = await res.json();
       
@@ -45,15 +48,19 @@ export default function Alertas() {
   }, [fechaSeleccionada]);
 
   const cambiarEstado = async (id, nuevoEstado) => {
+    if (esSoloLecturaHN) return;
+
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/alertas/estado/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ estado: nuevoEstado })
+        body: JSON.stringify({ estado: nuevoEstado, admin_id: adminId })
       });
       const data = await res.json();
       if (data.exito) {
         setAlertas(prev => prev.map(a => a.id === id ? { ...a, estado: nuevoEstado } : a));
+      } else {
+        alert(data.mensaje || "No se pudo actualizar el estado de la alerta");
       }
     } catch (error) {
       alert("Error al actualizar el estado de la alerta");
@@ -87,7 +94,6 @@ export default function Alertas() {
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           
-          
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
             <span style={{ color: '#667085', fontSize: '14px' }}>🔍</span>
             <input 
@@ -99,7 +105,6 @@ export default function Alertas() {
             />
           </div>
 
-          
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#fff', padding: '8px 16px', borderRadius: '12px', border: '1px solid #eaecf0' }}>
             <label style={{ fontSize: '14px', color: '#344054', fontWeight: '600' }}>Fecha:</label>
             <input 
@@ -153,19 +158,25 @@ export default function Alertas() {
                       <td style={{ padding: '16px', fontSize: '14px', color: '#344054' }}>{alerta.evento}</td>
                       <td style={{ padding: '16px', fontSize: '14px', color: '#667085' }}>{alerta.validacion}</td>
                       <td style={{ padding: '16px' }}>
-                        <select 
-                          value={alerta.estado}
-                          onChange={(e) => cambiarEstado(alerta.id, e.target.value)}
-                          style={{
-                            border: 'none', background: 'transparent', fontSize: '14px', fontWeight: '500',
-                            color: alerta.estado === 'Resuelto' ? '#667085' : '#101828',
-                            cursor: 'pointer', outline: 'none'
-                          }}
-                        >
-                          <option value="Abierta">Abierta</option>
-                          <option value="Revisar">Revisar</option>
-                          <option value="Resuelto">Resuelto</option>
-                        </select>
+                        {esSoloLecturaHN ? (
+                          <span style={{ fontSize: '14px', fontWeight: '500', color: alerta.estado === 'Resuelto' ? '#667085' : '#101828' }}>
+                            {alerta.estado}
+                          </span>
+                        ) : (
+                          <select 
+                            value={alerta.estado}
+                            onChange={(e) => cambiarEstado(alerta.id, e.target.value)}
+                            style={{
+                              border: 'none', background: 'transparent', fontSize: '14px', fontWeight: '500',
+                              color: alerta.estado === 'Resuelto' ? '#667085' : '#101828',
+                              cursor: 'pointer', outline: 'none'
+                            }}
+                          >
+                            <option value="Abierta">Abierta</option>
+                            <option value="Revisar">Revisar</option>
+                            <option value="Resuelto">Resuelto</option>
+                          </select>
+                        )}
                       </td>
                     </tr>
                   );
