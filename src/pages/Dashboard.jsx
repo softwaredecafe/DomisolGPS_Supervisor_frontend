@@ -21,13 +21,16 @@ export default function Dashboard() {
 
   const cargandoRef = useRef(false);
 
+  const adminId = localStorage.getItem('admin_id');
+  const rolAdmin = (localStorage.getItem('admin_rol') || '').toLowerCase();
+  const esSoloLecturaHN = rolAdmin.includes('honduras') || rolAdmin.includes('nicaragua');
+
   useEffect(() => {
     const fetchData = async () => {
       if (cargandoRef.current) return;
       cargandoRef.current = true;
 
       try {
-        const adminId = localStorage.getItem('admin_id');
         const baseUrl = import.meta.env.VITE_API_URL;
 
         const [resMonitoreo, resVisitas, resRutas] = await Promise.all([
@@ -46,7 +49,10 @@ export default function Dashboard() {
         if (dataVisitas.exito) setVisitas(dataVisitas.datos);
 
         if (dataRutas.exito) {
-          const pendientes = dataRutas.datos.filter(r => r.estado !== 'aprobada');
+          const pendientes = dataRutas.datos.filter(r => {
+            const estado = (r.estado || '').toLowerCase();
+            return estado === 'esperando' || estado === 'pendiente';
+          });
           setRutasPendientes(pendientes);
         }
         
@@ -137,11 +143,14 @@ export default function Dashboard() {
   };
 
   const handleAprobarRuta = async (rutaCompleta) => {
+    if (esSoloLecturaHN) return;
     const vendedorId = rutaCompleta.vendedor_id || rutaCompleta.id_vendedor || 1;
 
     try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/aprobar/${vendedorId}`, {
-            method: 'PUT'
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ admin_id: adminId })
         });
         const data = await res.json();
         if (data.exito) {
@@ -157,13 +166,16 @@ export default function Dashboard() {
   };
 
   const handleRechazarRuta = async (rutaCompleta) => {
+    if (esSoloLecturaHN) return;
     if (!window.confirm(`¿Estás seguro de RECHAZAR la ruta de ${rutaCompleta.vendedor}?`)) return;
 
     const vendedorId = rutaCompleta.vendedor_id || rutaCompleta.id_vendedor || 1;
 
     try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/rutas/cancelar/${vendedorId}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ admin_id: adminId })
         });
         const data = await res.json();
         if (data.exito) {
@@ -228,18 +240,20 @@ export default function Dashboard() {
                       : ruta.direccion}
                   </b>
                 </div>
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                  <button 
-                    onClick={() => handleRechazarRuta(ruta)}
-                    style={{ background: 'white', color: '#d92d20', border: '1px solid #fda29b', padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
-                    Rechazar
-                  </button>
-                  <button 
-                    onClick={() => handleAprobarRuta(ruta)}
-                    style={{ background: '#1f9d63', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
-                    Aprobar Ruta
-                  </button>
-                </div>
+                {!esSoloLecturaHN && (
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                    <button 
+                      onClick={() => handleRechazarRuta(ruta)}
+                      style={{ background: 'white', color: '#d92d20', border: '1px solid #fda29b', padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
+                      Rechazar
+                    </button>
+                    <button 
+                      onClick={() => handleAprobarRuta(ruta)}
+                      style={{ background: '#1f9d63', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
+                      Aprobar Ruta
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
